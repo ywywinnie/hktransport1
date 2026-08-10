@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-HK" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#3B82F6">
+    <title>香港交通工具小天地 - HK Transport Toddler App</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Canvas Confetti for Celebration Effects -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* Prevent touch zoom, text selection, and callout popups on iOS */
+        * {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+            min-height: 100dvh;
+            touch-action: manipulation;
+        }
+
+        /* Card scale effect on active touch */
+        .card-active:active {
+            transform: scale(0.96);
+        }
+
+        /* Keyframe animations */
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            80% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes starJump {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4) rotate(15deg); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .animate-star-jump {
+            animation: starJump 0.4s ease-in-out;
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between overflow-x-hidden text-slate-800 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+
+    <!-- Top Header -->
+    <header class="bg-white/90 backdrop-blur-md shadow-sm sticky top-0 z-30 px-4 py-3 rounded-b-2xl border-b border-sky-100">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-11 h-11 bg-amber-400 rounded-full flex items-center justify-center shadow-md text-2xl">
+                    🚌
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-black text-sky-800 tracking-wide">香港交通工具</h1>
+                    <p class="text-xs font-bold text-sky-600">Hong Kong Transports for Toddlers</p>
+                </div>
+            </div>
+
+            <!-- Score / Reward Counter -->
+            <div id="score-container" class="flex items-center bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-full shadow-inner space-x-1.5">
+                <span class="text-xl text-amber-500 animate-pulse">⭐</span>
+                <span id="score-count" class="text-lg font-black text-amber-800">0</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="max-w-md mx-auto mt-3 grid grid-cols-2 gap-2 bg-sky-100/80 p-1 rounded-xl">
+            <button id="tab-flashcards" onclick="switchTab('flashcards')" class="py-2.5 px-3 rounded-lg font-bold text-sm md:text-base flex items-center justify-center space-x-2 transition-all duration-200 bg-white text-sky-700 shadow-sm">
+                <span>🎴</span>
+                <span>睇卡片認車車</span>
+            </button>
+            <button id="tab-quiz" onclick="switchTab('quiz')" class="py-2.5 px-3 rounded-lg font-bold text-sm md:text-base flex items-center justify-center space-x-2 transition-all duration-200 text-sky-600 hover:bg-white/50">
+                <span>🎯</span>
+                <span>喺邊度？玩遊戲</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-4xl w-full mx-auto p-3 md:p-6 flex flex-col justify-center">
+
+        <!-- Tab 1: Flashcards Mode -->
+        <section id="section-flashcards" class="w-full">
+            <div class="text-center mb-4">
+                <p class="text-xs md:text-sm font-semibold text-sky-600 bg-sky-100/70 inline-block px-3 py-1 rounded-full">
+                    👈 點擊卡片聽讀音同睇大圖 🔊
+                </p>
+            </div>
+            
+            <!-- Responsive Grid for iPhone & iPad -->
+            <div id="flashcard-grid" class="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-5">
+                <!-- Dynamic cards populated via JS -->
+            </div>
+        </section>
+
+        <!-- Tab 2: Find Game ( Quiz ) Mode -->
+        <section id="section-quiz" class="w-full hidden">
+            <div class="bg-white/95 backdrop-blur rounded-3xl p-4 md:p-6 shadow-xl border-4 border-sky-200 text-center relative overflow-hidden">
+                
+                <!-- Target Question Banner -->
+                <div class="mb-4 md:mb-6">
+                    <span class="text-xs md:text-sm font-bold text-sky-500 bg-sky-50 px-3 py-1 rounded-full uppercase tracking-wider">
+                        聽語音搵車車
+                    </span>
+                    <h2 id="quiz-question-text" class="text-2xl md:text-3xl font-black text-sky-900 mt-2 flex items-center justify-center space-x-2">
+                        <span>「...」喺邊度呀？</span>
+                    </h2>
+                    <button onclick="repeatQuizQuestion()" class="mt-2 inline-flex items-center space-x-1.5 bg-sky-500 hover:bg-sky-600 active:bg-sky-700 text-white font-bold px-4 py-2 rounded-full shadow-md text-sm transition-all">
+                        <i class="fa-solid fa-volume-high"></i>
+                        <span>聽多一次語音</span>
+                    </button>
+                </div>
+
+                <!-- Answer Options (3 choices) -->
+                <div id="quiz-options-container" class="grid grid-cols-3 gap-2 md:gap-4 my-4">
+                    <!-- Dynamic 3 choices populated via JS -->
+                </div>
+
+                <!-- Success Banner Overlay -->
+                <div id="quiz-success-banner" class="hidden absolute inset-0 bg-emerald-500/90 backdrop-blur-sm z-20 flex flex-col items-center justify-center text-white p-4 animate-pop-in">
+                    <div class="text-5xl md:text-6xl mb-2 animate-bounce">🎉 👏 🌟</div>
+                    <h3 class="text-3xl md:text-4xl font-black mb-1">答對喇！好叻呀！</h3>
+                    <p id="quiz-success-subtext" class="text-xl md:text-2xl font-bold text-emerald-100 mb-4"></p>
+                    <button onclick="nextQuizQuestion()" class="bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-lg px-8 py-3 rounded-full shadow-lg border-2 border-amber-200 transform active:scale-95 transition-all">
+                        下一題 ➡️
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Detail Popup Modal -->
+    <div id="detail-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 md:p-6 shadow-2xl border-4 border-amber-300 relative text-center animate-pop-in">
+            <!-- Close Button -->
+            <button onclick="closeDetailModal()" class="absolute top-3 right-3 w-10 h-10 bg-slate-100 hover:bg-slate-200 rounded-full flex items-center justify-center text-slate-500 font-bold text-xl shadow-sm">
+                ✕
+            </button>
+
+            <!-- Image Container -->
+            <div class="relative w-full h-52 md:h-64 rounded-2xl overflow-hidden border-2 border-slate-100 bg-slate-100 mb-4 shadow-inner">
+                <img id="modal-img" src="" alt="" class="w-full h-full object-cover">
+            </div>
+
+            <!-- Labels -->
+            <div class="space-y-1 mb-5">
+                <h3 id="modal-zh" class="text-3xl md:text-4xl font-black text-slate-800"></h3>
+                <p id="modal-jyutping" class="text-sm font-semibold text-sky-600"></p>
+                <p id="modal-en" class="text-xl font-bold text-slate-500"></p>
+            </div>
+
+            <!-- Audio Action Buttons -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="modal-btn-cantonese" onclick="speakModalCantonese()" class="py-3 px-4 bg-sky-500 active:bg-sky-600 text-white font-bold rounded-2xl shadow-md flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-volume-high text-lg"></i>
+                    <span>廣東話讀音</span>
+                </button>
+                <button id="modal-btn-english" onclick="speakModalEnglish()" class="py-3 px-4 bg-indigo-500 active:bg-indigo-600 text-white font-bold rounded-2xl shadow-md flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-volume-high text-lg"></i>
+                    <span>English</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * HK Transports Dataset
+         */
+        const TRANSPORTS = [
+            {
+                id: 'bus',
+                zh: '巴士',
+                jyutping: 'baa1 si1',
+                en: 'Bus',
+                img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS7kbFMr65s8Z-NVUTJ2hnzHIMyuI6B1SMlUKM73XOArw&s=10'
+            },
+            {
+                id: 'tram',
+                zh: '電車',
+                jyutping: 'din1 ce1',
+                en: 'Tram',
+                img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRg_BHFWBrjhGw7ZgQKSk8JCL6Nn6CuIKhlktruif90LA&s=10'
+            },
+            {
+                id: 'taxi',
+                zh: '的士',
+                jyutping: 'dik1 si2',
+                en: 'Taxi',
+                img: 'https://www.td.gov.hk/filemanager/en/content_276/3%20taxis.jpg'
+            },
+            {
+                id: 'minibus',
+                zh: '小巴',
+                jyutping: 'siu2 baa1',
+                en: 'Minibus',
+                img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfEQa0QQwi_d268ZbycYus5HGAaQOUqG36Rh3vH9QMKA&s=10'
+            },
+            {
+                id: 'ferry',
+                zh: '渡海小輪',
+                jyutping: 'dou6 hoi2 siu2 leon4',
+                en: 'Ferry',
+                img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRZ5ElA-akHS95Qq0ZZYDk9p83XI8-z1GswV-tSMicclYIyFWL8w3fH1PtY&s=10'
+            },
+            {
+                id: 'mtr',
+                zh: '港鐵',
+                jyutping: 'gong2 tit3',
+                en: 'MTR',
+                img: 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0b/b5/5a/1a/mtr.jpg?w=1200&h=-1&s=1'
+            },
+            {
+                id: 'fireengine',
+                zh: '消防車',
+                jyutping: 'siu1 fong4 ce1',
+                en: 'Fire Engine',
+                img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSv1lTAfUEBKZdUb8TZLmxkcsVDrobQKJavtsXrwnhkq169Z5Q_VYosalJm&s=10'
+            },
+            {
+                id: 'ambulance',
+                zh: '救護車',
+                jyutping: 'gau3 wu6 ce1',
+                en: 'Ambulance',
+                img: 'https://resource01-proxy.ulifestyle.com.hk/res/v3/image/content/2030000/2033705/20JHC001__20180320_L.jpg'
+            },
+            {
+                id: 'airplane',
+                zh: '飛機',
+                jyutping: 'fei1 gei1',
+                en: 'Airplane',
+                img: 'https://s28477.pcdn.co/wp-content/uploads/2018/07/HKExpress_2.jpg'
+            }
+        ];
+
+        // Global State
+        let score = 0;
+        let currentQuizItem = null;
+        let activeModalItem = null;
+        let availableVoices = [];
+
+        // Image fallback handler
+        const PLACEHOLDER_IMG = 'https://placehold.co/600x400/e2e8f0/475569?text=HK+Transport';
+
+        function handleImgError(imgElem) {
+            imgElem.onerror = null;
+            imgElem.src = PLACEHOLDER_IMG;
+        }
+
+        // Initialize Speech Voices
+        function loadVoices() {
+            if ('speechSynthesis' in window) {
+                availableVoices = window.speechSynthesis.getVoices();
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+            loadVoices();
+        }
+
+        // Speech Function with Cantonese (zh-HK / yue-HK) Priority
+        function speakText(text, lang = 'zh-HK', onEndCallback = null) {
+            if (!('speechSynthesis' in window)) return;
+
+            window.speechSynthesis.cancel(); // Stop ongoing speech
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.85; // Toddler friendly slower speed
+            utterance.pitch = 1.05;
+
+            if (lang.startsWith('zh')) {
+                utterance.lang = 'zh-HK';
+                // Try to find Cantonese specific voice
+                const cantoneseVoice = availableVoices.find(v => 
+                    v.lang === 'zh-HK' || 
+                    v.lang === 'yue-HK' || 
+                    v.name.includes('Hong Kong') || 
+                    v.name.includes('Cantonese')
+                );
+                if (cantoneseVoice) {
+                    utterance.voice = cantoneseVoice;
+                }
+            } else {
+                utterance.lang = 'en-US';
+                const englishVoice = availableVoices.find(v => v.lang.startsWith('en'));
+                if (englishVoice) {
+                    utterance.voice = englishVoice;
+                }
+            }
+
+            if (onEndCallback) {
+                utterance.onend = onEndCallback;
+            }
+
+            // Brief delay for iOS Safari speech engine readiness
+            setTimeout(() => {
+                window.speechSynthesis.speak(utterance);
+            }, 50);
+        }
+
+        // Tab Switcher
+        function switchTab(tab) {
+            const flashcardsSec = document.getElementById('section-flashcards');
+            const quizSec = document.getElementById('section-quiz');
+            const tabFlashcardsBtn = document.getElementById('tab-flashcards');
+            const tabQuizBtn = document.getElementById('tab-quiz');
+
+            if (tab === 'flashcards') {
+                flashcardsSec.classList.remove('hidden');
+                quizSec.classList.add('hidden');
+                
+                tabFlashcardsBtn.className = "py-2.5 px-3 rounded-lg font-bold text-sm md:text-base flex items-center justify-center space-x-2 transition-all duration-200 bg-white text-sky-700 shadow-sm";
+                tabQuizBtn.className = "py-2.5 px-3 rounded-lg font-bold text-sm md:text-base flex items-center justify-center space-x-2 transition-all duration-200 text-sky-600 hover:bg-white/50";
+            } else {
+                flashcardsSec.classList.add('hidden');
+                quizSec.classList.remove('hidden');
+
+                tabQuizBtn.className = "py-2.5 px-3 rounded-lg font-bold text-sm md:text-base flex items-center justify-center space-x-2 transition-all duration-200 bg-white text-sky-700 shadow-sm";
+                tabFlashcardsBtn.className = "py-2.5 px-3 rounded-lg font-bold text-sm md:text-base flex items-center justify-center space-x-2 transition-all duration-200 text-sky-600 hover:bg-white/50";
+
+                nextQuizQuestion();
+            }
+        }
+
+        // Render Flashcard Grid
+        function renderFlashcards() {
+            const container = document.getElementById('flashcard-grid');
+            container.innerHTML = '';
+
+            TRANSPORTS.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl shadow-md border-2 border-sky-100 overflow-hidden card-active cursor-pointer transition-all duration-200 flex flex-col justify-between";
+                card.onclick = () => openDetailModal(item);
+
+                card.innerHTML = `
+                    <div class="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+                        <img src="${item.img}" alt="${item.zh}" class="w-full h-full object-cover" onerror="handleImgError(this)">
+                    </div>
+                    <div class="p-3 text-center bg-white">
+                        <h3 class="text-xl md:text-2xl font-black text-slate-800">${item.zh}</h3>
+                        <p class="text-xs font-medium text-sky-600">${item.jyutping}</p>
+                        <p class="text-sm font-bold text-slate-500">${item.en}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Open Detail Modal
+        function openDetailModal(item) {
+            activeModalItem = item;
+            document.getElementById('modal-img').src = item.img;
+            document.getElementById('modal-img').onerror = function() { handleImgError(this); };
+            document.getElementById('modal-zh').textContent = item.zh;
+            document.getElementById('modal-jyutping').textContent = item.jyutping;
+            document.getElementById('modal-en').textContent = item.en;
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+
+            // Automatically speak Cantonese when opened
+            speakText(item.zh, 'zh-HK');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        function speakModalCantonese() {
+            if (activeModalItem) speakText(activeModalItem.zh, 'zh-HK');
+        }
+
+        function speakModalEnglish() {
+            if (activeModalItem) speakText(activeModalItem.en, 'en-US');
+        }
+
+        // Quiz Mode Logic
+        function nextQuizQuestion() {
+            document.getElementById('quiz-success-banner').classList.add('hidden');
+
+            // Randomly select target
+            const randomIndex = Math.floor(Math.random() * TRANSPORTS.length);
+            currentQuizItem = TRANSPORTS[randomIndex];
+
+            // Update UI question text
+            document.getElementById('quiz-question-text').innerHTML = `
+                <span>「${currentQuizItem.zh}」喺邊度呀？</span>
+            `;
+
+            // Prepare 3 choices (1 correct, 2 random wrong)
+            const choices = [currentQuizItem];
+            while (choices.length < 3) {
+                const rand = TRANSPORTS[Math.floor(Math.random() * TRANSPORTS.length)];
+                if (!choices.some(c => c.id === rand.id)) {
+                    choices.push(rand);
+                }
+            }
+
+            // Shuffle choices
+            choices.sort(() => Math.random() - 0.5);
+
+            // Render choice cards
+            const optionsContainer = document.getElementById('quiz-options-container');
+            optionsContainer.innerHTML = '';
+
+            choices.forEach(choice => {
+                const choiceBtn = document.createElement('button');
+                choiceBtn.className = "quiz-card relative w-full aspect-[3/4] bg-white rounded-2xl border-4 border-slate-200 overflow-hidden shadow-md active:scale-95 transition-all duration-200 flex flex-col justify-between";
+                choiceBtn.onclick = () => handleQuizAnswer(choice, choiceBtn);
+
+                choiceBtn.innerHTML = `
+                    <div class="w-full h-full bg-slate-100 overflow-hidden relative">
+                        <img src="${choice.img}" alt="${choice.zh}" class="w-full h-full object-cover" onerror="handleImgError(this)">
+                    </div>
+                `;
+                optionsContainer.appendChild(choiceBtn);
+            });
+
+            // Prompt question with Cantonese speech
+            repeatQuizQuestion();
+        }
+
+        function repeatQuizQuestion() {
+            if (currentQuizItem) {
+                speakText(`${currentQuizItem.zh}喺邊度呀？`, 'zh-HK');
+            }
+        }
+
+        function handleQuizAnswer(selectedItem, btnElem) {
+            if (selectedItem.id === currentQuizItem.id) {
+                // CORRECT ANSWER
+                btnElem.classList.remove('border-slate-200');
+                btnElem.classList.add('border-emerald-500', 'ring-4', 'ring-emerald-300', 'bg-emerald-50');
+
+                // Add checkmark overlay
+                const checkmark = document.createElement('div');
+                checkmark.className = "absolute inset-0 bg-emerald-500/30 flex items-center justify-center text-white text-5xl font-black animate-pop-in";
+                checkmark.innerHTML = "✅";
+                btnElem.appendChild(checkmark);
+
+                // Increment Score
+                score++;
+                const scoreElem = document.getElementById('score-count');
+                const scoreBox = document.getElementById('score-container');
+                scoreElem.textContent = score;
+                scoreBox.classList.add('animate-star-jump');
+                setTimeout(() => scoreBox.classList.remove('animate-star-jump'), 400);
+
+                // Confetti Explosion
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 70,
+                        spread: 60,
+                        origin: { y: 0.6 }
+                    });
+                }
+
+                // Praise Speech
+                speakText(`答對喇！好叻呀！呢個係${currentQuizItem.zh}！`, 'zh-HK', () => {
+                    // Show banner after audio ends
+                    document.getElementById('quiz-success-subtext').textContent = `${currentQuizItem.zh} (${currentQuizItem.en})`;
+                    document.getElementById('quiz-success-banner').classList.remove('hidden');
+                });
+
+            } else {
+                // WRONG ANSWER
+                btnElem.classList.add('animate-shake', 'border-rose-400');
+                setTimeout(() => btnElem.classList.remove('animate-shake'), 450);
+
+                speakText(`呢個係${selectedItem.zh}，再試下啦！`, 'zh-HK');
+            }
+        }
+
+        // Initialize App on Page Load
+        window.onload = function() {
+            renderFlashcards();
+        };
+    </script>
+</body>
+</html>
